@@ -44,6 +44,7 @@ async def test_create_execution_persists_pending_and_enqueues(
             "prompt": "Summarize",
             "status": "pending",
             "config_snapshot": config,
+            "requested_by": 1,
         }
     )
     mock_enqueue.assert_awaited_once_with(7)

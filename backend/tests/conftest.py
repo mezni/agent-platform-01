@@ -4,6 +4,7 @@ import asyncio
 import uuid
 from pathlib import Path
 
+import httpx
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
@@ -12,7 +13,12 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_asyn
 from api.core.database import Base, get_db
 from api.main import app
 from api.modules.identity.models import User
+from api.modules.integrations.connectors.github import GitHubConnector
+from api.modules.integrations.router import get_github_service
+from api.modules.integrations.service import GitHubService
+from api.modules.teams.repo import TeamRepository
 from api.modules.teams.router import get_current_user_id
+from api.modules.teams.service import TeamService
 
 
 @pytest.fixture(scope="function")
@@ -128,3 +134,69 @@ def client_as(client):
     yield _as
 
     app.dependency_overrides.pop(get_current_user_id, None)
+
+
+@pytest.fixture(scope="function")
+async def owner_team(async_db_session, owner_user):
+    """A team owned by owner_user."""
+    return await TeamService(TeamRepository(async_db_session)).create_team(
+        "Platform", owner_user.id
+    )
+
+
+@pytest.fixture(scope="function")
+async def other_team(async_db_session, other_user):
+    """A separate team owned by other_user."""
+    return await TeamService(TeamRepository(async_db_session)).create_team(
+        "External", other_user.id
+    )
+
+
+@pytest.fixture(scope="function")
+async def github_connector():
+    """Factory for a GitHubConnector backed by httpx.MockTransport (no network)."""
+
+    created: list[GitHubConnector] = []
+
+    async def _make(handler, token: str = "ghp_test_token") -> GitHubConnector:
+        connector = GitHubConnector(token)
+        headers = dict(connector.client.headers)
+        base_url = connector.base_url
+        await connector.client.aclose()
+        connector.client = httpx.AsyncClient(
+            transport=httpx.MockTransport(handler),
+            base_url=base_url,
+            headers=headers,
+            timeout=15,
+        )
+        created.append(connector)
+        return connector
+
+    yield _make
+
+    for connector in created:
+        await connector.close()
+
+
+@pytest.fixture(scope="function")
+async def github_service(github_connector):
+    """Factory for a GitHubService wired to a mocked connector."""
+
+    async def _make(handler, token: str = "ghp_test_token") -> GitHubService:
+        return GitHubService(await github_connector(handler, token))
+
+    return _make
+
+
+@pytest.fixture(scope="function")
+async def github_api_client(client, github_service):
+    """Override the GitHub service dependency with a MockTransport-backed service."""
+
+    async def _configure(handler, token: str = "ghp_test_token"):
+        service = await github_service(handler, token)
+        app.dependency_overrides[get_github_service] = lambda: service
+        return client
+
+    yield _configure
+
+    app.dependency_overrides.pop(get_github_service, None)

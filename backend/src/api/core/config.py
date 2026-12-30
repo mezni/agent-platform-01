@@ -9,6 +9,8 @@ class Settings(BaseSettings):
 
     database_url: str = "sqlite+aiosqlite:///./agent_platform.db"
 
+    github_token: str | None = None
+
     model_config = SettingsConfigDict(
         env_file=".env",
         extra="ignore",

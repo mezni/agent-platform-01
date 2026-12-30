@@ -43,3 +43,28 @@ class ExecutionRepository:
         await self.db.refresh(execution)
 
         return execution
+
+    async def update_execution(
+        self,
+        execution_id: int,
+        *,
+        status: str,
+        result_text: str | None = None,
+        pause_reason: str | None = None,
+        clear_pause_reason: bool = False,
+    ):
+        execution = await self.get_by_id(execution_id)
+        if not execution:
+            return None
+
+        execution.status = status
+        if result_text is not None:
+            execution.result = result_text
+        if clear_pause_reason:
+            execution.pause_reason = None
+        elif pause_reason is not None:
+            execution.pause_reason = pause_reason
+
+        await self.db.commit()
+        await self.db.refresh(execution)
+        return execution

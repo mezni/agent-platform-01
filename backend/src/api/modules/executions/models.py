@@ -1,6 +1,6 @@
 from datetime import UTC, datetime
 
-from sqlalchemy import JSON, DateTime, ForeignKey, String, Text
+from sqlalchemy import JSON, DateTime, ForeignKey, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from api.core.database import Base
@@ -34,6 +34,12 @@ class Execution(Base):
     )
 
     config_snapshot: Mapped[dict] = mapped_column(JSON)
+
+    requested_by: Mapped[int] = mapped_column(Integer, default=1)
+    pause_reason: Mapped[str | None] = mapped_column(
+        String(100),
+        nullable=True,
+    )
 
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),

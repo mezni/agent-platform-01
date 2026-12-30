@@ -1235,6 +1235,7 @@ version = "0.1.0"
 source = { editable = "." }
 dependencies = [
     { name = "backend" },
+    { name = "github-copilot-sdk" },
     { name = "httpx" },
 ]
 
@@ -1248,6 +1249,7 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "backend", directory = "../backend" },
+    { name = "github-copilot-sdk", specifier = ">=1.0.35" },
     { name = "httpx", specifier = ">=0.29.0" },
 ]
 

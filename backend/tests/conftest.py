@@ -11,6 +11,8 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_asyn
 
 from api.core.database import Base, get_db
 from api.main import app
+from api.modules.identity.models import User
+from api.modules.teams.router import get_current_user_id
 
 
 @pytest.fixture(scope="function")
@@ -87,3 +89,42 @@ def disabled_user_data():
         "email": f"disabled{uuid.uuid4().hex[:6]}@example.com",
         "password": "password123",
     }
+
+
+@pytest.fixture(scope="function")
+async def create_user(async_db_session):
+    """Provide a factory that persists a user for team tests."""
+
+    async def _create_user(email: str) -> User:
+        user = User(email=email, password_hash="hashed_password")
+        async_db_session.add(user)
+        await async_db_session.commit()
+        await async_db_session.refresh(user)
+        return user
+
+    return _create_user
+
+
+@pytest.fixture(scope="function")
+async def owner_user(create_user):
+    """A persisted user acting as team creator/owner."""
+    return await create_user("owner@example.com")
+
+
+@pytest.fixture(scope="function")
+async def other_user(create_user):
+    """A second persisted user representing a different tenant."""
+    return await create_user("other@example.com")
+
+
+@pytest.fixture(scope="function")
+def client_as(client):
+    """Provide a helper that overrides the current-user identity dependency."""
+
+    def _as(user_id: int):
+        app.dependency_overrides[get_current_user_id] = lambda: user_id
+        return client
+
+    yield _as
+
+    app.dependency_overrides.pop(get_current_user_id, None)

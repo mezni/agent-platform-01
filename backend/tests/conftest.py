@@ -12,6 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_asyn
 
 from api.core.database import Base, get_db
 from api.main import app
+from api.modules.executions.queue import execution_queue
 from api.modules.identity.models import User
 from api.modules.integrations.connectors.github import GitHubConnector
 from api.modules.integrations.router import get_github_service
@@ -200,3 +201,18 @@ async def github_api_client(client, github_service):
     yield _configure
 
     app.dependency_overrides.pop(get_github_service, None)
+
+
+def _drain_execution_queue() -> None:
+    # Do not call task_done(): tests may call complete_execution() without
+    # dequeuing, so task_done() would be invoked twice for the same item.
+    while not execution_queue.empty():
+        execution_queue.get_nowait()
+
+
+@pytest.fixture(scope="function")
+def clean_execution_queue():
+    """Isolate the module-level execution queue between tests."""
+    _drain_execution_queue()
+    yield execution_queue
+    _drain_execution_queue()

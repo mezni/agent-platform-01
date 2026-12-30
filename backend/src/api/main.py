@@ -6,6 +6,7 @@ from api.core.config import settings
 from api.core.database import Base, engine
 from api.core.logging import configure_logging
 from api.modules.agents.router import router as agents_router
+from api.modules.executions.router import router as executions_router
 from api.modules.identity.router import router as identity_router
 from api.modules.integrations.router import router as github_router
 from api.modules.teams.router import router as teams_router
@@ -31,6 +32,7 @@ app.include_router(identity_router)
 app.include_router(teams_router)
 app.include_router(agents_router)
 app.include_router(github_router)
+app.include_router(executions_router)
 
 
 @app.get("/health")

@@ -29,16 +29,42 @@ build-backend = "uv_build"
 
 [dependency-groups]
 dev = [
+    "import-linter>=2.5.0",
     "httpx>=0.29.0",
     "pytest>=9.2.0",
     "pytest-asyncio>=1.5.0",
     "ruff>=0.17.8",
+    "uv>=0.5.0",
 ]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
 pythonpath = ["src"]
+markers = [
+    "unit: unit tests",
+    "integration: integration tests",
+    "security: security tests",
+    "architecture: architecture tests",
+    "e2e: end-to-end tests",
+]
 
-[tool.ruff]
-line-length = 88
+[tool.importlinter]
+
+[importlinter.contract."Routers cannot import repositories directly"]
+name = "Routers cannot import repositories directly"
+type = "forbidden"
+source_modules = ["api.modules.agents.router", "api.modules.executions.router", "api.modules.teams.router"]
+forbidden_modules = ["api.modules.agents.repo", "api.modules.executions.repo", "api.modules.teams.repo"]
+
+[importlinter.contract."Workers cannot import Routers"]
+name = "Workers cannot import Routers"
+type = "forbidden"
+source_modules = ["worker."]
+forbidden_modules = ["api.modules.*.router"]
+
+[importlinter.contract."GitHub connectors cannot know SQLAlchemy models"]
+name = "GitHub connectors cannot know SQLAlchemy models"
+type = "forbidden"
+source_modules = ["api.modules.integrations.connectors.github"]
+forbidden_modules = ["api.modules.*"]

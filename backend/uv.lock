@@ -121,6 +121,7 @@ dependencies = [
 
 [package.dev-dependencies]
 dev = [
+    { name = "fastapi" },
     { name = "httpx" },
     { name = "import-linter" },
     { name = "pytest" },
@@ -145,6 +146,7 @@ requires-dist = [
 
 [package.metadata.requires-dev]
 dev = [
+    { name = "fastapi", specifier = ">=0.170.6" },
     { name = "httpx", specifier = ">=0.29.0" },
     { name = "import-linter", specifier = ">=2.5.0" },
     { name = "pytest", specifier = ">=9.2.0" },
